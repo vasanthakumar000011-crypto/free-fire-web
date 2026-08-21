@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔥 FF Tournament — Admin Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0F1A;--card:#111827;--red:#FF2D55;--orange:#FF6B00;--yellow:#FFD700;
+  --green:#00FF88;--border:rgba(255,107,0,.2);--muted:#7A85A0;--text:#F0F4FF}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);font-family:'Rajdhani',sans-serif;color:var(--text);min-height:100vh}
+body::after{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(255,107,0,.03) 1px,transparent 1px),
+                  linear-gradient(90deg,rgba(255,107,0,.03) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0}
+
+/* ── LOGIN ──────────────────────────────────────────── */
+#loginScreen{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;
+  justify-content:center;background:var(--bg)}
+.login-box{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:48px 40px;width:360px;text-align:center;position:relative;overflow:hidden;
+  box-shadow:0 0 60px rgba(255,107,0,.1)}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow))}
+.login-logo{font-family:'Orbitron',sans-serif;font-size:24px;font-weight:900;
+  background:linear-gradient(90deg,var(--red),var(--orange));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+.login-sub{color:var(--muted);font-size:11px;letter-spacing:4px;
+  font-family:'Orbitron',sans-serif;margin-bottom:32px}
+.login-input{width:100%;background:rgba(255,255,255,.05);
+  border:1px solid var(--border);border-radius:6px;padding:14px 16px;
+  color:var(--text);font-family:'Rajdhani',sans-serif;font-size:17px;
+  outline:none;transition:border-color .3s,box-shadow .3s;margin-bottom:14px;
+  letter-spacing:2px}
+.login-input:focus{border-color:var(--orange);box-shadow:0 0 15px rgba(255,107,0,.3)}
+.login-input::placeholder{color:rgba(255,255,255,.2);letter-spacing:0}
+.login-btn{width:100%;padding:14px;
+  background:linear-gradient(135deg,var(--red),var(--orange));
+  border:none;border-radius:6px;color:#fff;font-family:'Orbitron',sans-serif;
+  font-size:13px;letter-spacing:3px;cursor:pointer;
+  transition:opacity .2s,transform .2s;position:relative;overflow:hidden}
+.login-btn::before{content:'';position:absolute;top:-50%;left:-60%;width:30%;height:200%;
+  background:rgba(255,255,255,.2);transform:skewX(-20deg);animation:shine 2.5s ease-in-out infinite}
+@keyframes shine{0%{left:-60%}50%,100%{left:120%}}
+.login-btn:hover{opacity:.9;transform:scale(1.02)}
+.login-btn:disabled{opacity:.6;cursor:not-allowed}
+.login-err{color:var(--red);font-size:13px;letter-spacing:.5px;margin-top:12px;
+  display:none;background:rgba(255,45,85,.08);border:1px solid rgba(255,45,85,.2);
+  border-radius:4px;padding:10px;line-height:1.5}
+.login-spinner{display:none;width:20px;height:20px;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;
+  margin:12px auto 0}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── MAIN APP ───────────────────────────────────────── */
+#mainApp{display:none;position:relative;z-index:1}
+header{background:rgba(11,15,26,.96);border-bottom:1px solid var(--border);
+  padding:16px 24px;display:flex;justify-content:space-between;align-items:center;
+  position:sticky;top:0;z-index:100;backdrop-filter:blur(10px)}
+.h-logo{font-family:'Orbitron',sans-serif;font-size:16px;font-weight:900;
+  background:linear-gradient(90deg,var(--red),var(--orange));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.h-right{display:flex;align-items:center;gap:16px}
+.h-status{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;
+  color:var(--green);display:flex;align-items:center;gap:6px}
+.h-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 8px var(--green);animation:dp 1.5s infinite}
+@keyframes dp{0%,100%{opacity:1}50%{opacity:.3}}
+.h-event{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:1px;
+  color:var(--yellow);background:rgba(255,215,0,.08);
+  border:1px solid rgba(255,215,0,.2);border-radius:4px;padding:6px 12px}
+.logout-btn{background:rgba(255,45,85,.15);border:1px solid rgba(255,45,85,.3);
+  border-radius:4px;padding:8px 16px;color:var(--red);font-family:'Orbitron',sans-serif;
+  font-size:10px;letter-spacing:2px;cursor:pointer;transition:background .2s}
+.logout-btn:hover{background:rgba(255,45,85,.3)}
+
+/* ── MAIN CONTENT ───────────────────────────────────── */
+.main{max-width:1400px;margin:0 auto;padding:30px 24px}
+
+/* ── STATS ──────────────────────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:28px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:22px;position:relative;overflow:hidden;transition:transform .2s}
+.stat-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--red),var(--orange))}
+.stat-card:hover{transform:translateY(-2px)}
+.stat-icon{font-size:28px;margin-bottom:8px;display:block}
+.stat-label{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;
+  color:var(--muted);margin-bottom:4px}
+.stat-value{font-family:'Orbitron',sans-serif;font-size:32px;font-weight:900;color:var(--orange)}
+.stat-value.green{color:var(--green)}
+.stat-value.red{color:var(--red)}
+.stat-value.yellow{color:var(--yellow)}
+.slot-bar{height:6px;background:rgba(255,255,255,.05);border-radius:3px;margin-top:10px;overflow:hidden}
+.slot-bar-fill{height:100%;background:linear-gradient(90deg,var(--red),var(--orange));
+  border-radius:3px;transition:width .8s ease}
+
+/* ── CONTROLS ───────────────────────────────────────── */
+.controls{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;
+  align-items:center;justify-content:space-between}
+.filter-btns{display:flex;gap:8px;flex-wrap:wrap}
+.filter-btn{padding:8px 18px;background:rgba(255,255,255,.05);
+  border:1px solid var(--border);border-radius:4px;color:var(--muted);
+  font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;
+  cursor:pointer;transition:all .2s}
+.filter-btn.active{background:rgba(255,107,0,.15);border-color:var(--orange);color:var(--orange)}
+.right-controls{display:flex;gap:10px;flex-wrap:wrap}
+.search-input{background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:4px;padding:9px 16px;color:var(--text);font-family:'Rajdhani',sans-serif;
+  font-size:14px;outline:none;transition:border-color .3s;min-width:200px}
+.search-input:focus{border-color:var(--orange)}
+.search-input::placeholder{color:rgba(255,255,255,.2)}
+.refresh-btn{padding:9px 18px;background:rgba(255,107,0,.1);border:1px solid var(--orange);
+  border-radius:4px;color:var(--orange);font-family:'Orbitron',sans-serif;
+  font-size:10px;letter-spacing:2px;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;gap:8px}
+.refresh-btn:hover{background:rgba(255,107,0,.25)}
+.export-btn{padding:9px 18px;background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.3);
+  border-radius:4px;color:var(--green);font-family:'Orbitron',sans-serif;
+  font-size:10px;letter-spacing:2px;cursor:pointer;transition:all .2s}
+.export-btn:hover{background:rgba(0,255,136,.18)}
+#refreshIcon{display:inline-block;transition:transform .5s}
+
+/* ── TABLE ──────────────────────────────────────────── */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.table-wrap::before{content:'';display:block;height:3px;
+  background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow))}
+.table-header{display:flex;justify-content:space-between;align-items:center;
+  padding:18px 24px;border-bottom:1px solid var(--border)}
+.table-title{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;color:var(--orange)}
+.table-count{font-family:'Orbitron',sans-serif;font-size:11px;color:var(--muted)}
+.tbl-container{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th{background:rgba(255,107,0,.08);padding:13px 16px;text-align:left;
+  font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;
+  color:var(--orange);border-bottom:1px solid var(--border);white-space:nowrap;
+  user-select:none;cursor:pointer}
+th:hover{background:rgba(255,107,0,.15)}
+th.no-sort{cursor:default}
+th.no-sort:hover{background:rgba(255,107,0,.08)}
+td{padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.04);
+  font-size:14px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(255,107,0,.04)}
+.badge{padding:4px 12px;border-radius:20px;font-family:'Orbitron',sans-serif;
+  font-size:10px;letter-spacing:1px;font-weight:700;display:inline-block;white-space:nowrap}
+.badge.pending{background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.3);color:var(--yellow)}
+.badge.verified{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);color:var(--green)}
+.badge.rejected{background:rgba(255,45,85,.1);border:1px solid rgba(255,45,85,.3);color:var(--red)}
+.action-btn{padding:5px 11px;border-radius:4px;font-family:'Orbitron',sans-serif;
+  font-size:9px;letter-spacing:1px;cursor:pointer;transition:all .2s;white-space:nowrap;border:1px solid}
+.ab-view{background:rgba(255,107,0,.1);border-color:rgba(255,107,0,.3);color:var(--orange)}
+.ab-view:hover{background:rgba(255,107,0,.25)}
+.ab-verify{background:rgba(0,255,136,.1);border-color:rgba(0,255,136,.3);color:var(--green)}
+.ab-verify:hover{background:rgba(0,255,136,.25)}
+.ab-reject{background:rgba(255,45,85,.1);border-color:rgba(255,45,85,.3);color:var(--red)}
+.ab-reject:hover{background:rgba(255,45,85,.25)}
+.action-btn:disabled{opacity:.4;cursor:not-allowed}
+.screenshot-link{color:var(--orange);text-decoration:none;font-size:12px;
+  display:inline-flex;align-items:center;gap:4px}
+.screenshot-link:hover{text-decoration:underline}
+.no-data{text-align:center;padding:60px;color:var(--muted);
+  font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:2px}
+.loading-row td{text-align:center;padding:60px;color:var(--muted);
+  font-family:'Orbitron',sans-serif;font-size:12px;letter-spacing:2px}
+.loading-ring{display:inline-block;width:24px;height:24px;
+  border:2px solid rgba(255,107,0,.2);border-top-color:var(--orange);
+  border-radius:50%;animation:sp .7s linear infinite;margin-right:12px;vertical-align:middle}
+
+/* ── MODAL ──────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:500;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:32px;max-width:640px;width:92%;position:relative;
+  max-height:92vh;overflow-y:auto}
+.modal::before{content:'';display:block;position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow))}
+.modal-close{position:absolute;top:16px;right:16px;background:rgba(255,45,85,.15);
+  border:1px solid rgba(255,45,85,.3);border-radius:6px;color:var(--red);
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:18px;transition:background .2s;line-height:1}
+.modal-close:hover{background:rgba(255,45,85,.3)}
+.modal-title{font-family:'Orbitron',sans-serif;font-size:16px;font-weight:700;
+  color:var(--orange);margin-bottom:24px;padding-right:40px}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mf label{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;
+  color:var(--muted);display:block;margin-bottom:4px}
+.mf span{font-size:15px;color:var(--text);display:block;
+  background:rgba(255,255,255,.04);padding:10px 14px;
+  border-radius:4px;border:1px solid rgba(255,255,255,.06);
+  word-break:break-all}
+.mf.full{grid-column:1/-1}
+.modal-img-wrap{margin-top:16px}
+.modal-img-wrap label{font-family:'Orbitron',sans-serif;font-size:10px;
+  letter-spacing:2px;color:var(--muted);display:block;margin-bottom:8px}
+.modal-img{width:100%;border-radius:6px;border:1px solid var(--border);
+  max-height:320px;object-fit:contain;cursor:zoom-in}
+.modal-actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.ma-btn{flex:1;min-width:140px;padding:12px;border-radius:6px;
+  font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;
+  cursor:pointer;transition:all .2s;border:1px solid;font-weight:700}
+.ma-verify{background:rgba(0,255,136,.1);border-color:rgba(0,255,136,.3);color:var(--green)}
+.ma-verify:hover{background:rgba(0,255,136,.25)}
+.ma-reject{background:rgba(255,45,85,.1);border-color:rgba(255,45,85,.3);color:var(--red)}
+.ma-reject:hover{background:rgba(255,45,85,.25)}
+.ma-wa{background:rgba(37,211,102,.1);border-color:rgba(37,211,102,.3);color:#25D366}
+.ma-wa:hover{background:rgba(37,211,102,.25)}
+.ma-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── TOAST ──────────────────────────────────────────── */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);
+  background:var(--card);border:1px solid;border-radius:8px;padding:14px 24px;
+  font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;
+  z-index:9999;transition:transform .3s;pointer-events:none;
+  box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:rgba(0,255,136,.4);color:var(--green)}
+.toast.error{border-color:rgba(255,45,85,.4);color:var(--red)}
+.toast.info{border-color:rgba(255,107,0,.4);color:var(--orange)}
+
+@media(max-width:640px){
+  .stats{grid-template-columns:1fr 1fr}
+  .controls{flex-direction:column;align-items:stretch}
+  .right-controls{flex-direction:column}
+  .modal-grid{grid-template-columns:1fr}
+  .login-box{width:92%;padding:32px 20px}
+  .main{padding:20px 12px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">🔥 FF CLASH</div>
+    <div class="login-sub">ADMIN PANEL</div>
+    <input type="password" id="adminPass" class="login-input"
+      placeholder="Enter password"
+      autocomplete="current-password"
+      onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">⚡ LOGIN</button>
+    <div class="login-err" id="loginErr"></div>
+    <div style="margin-top:14px;background:rgba(255,107,0,.08);border:1px solid rgba(255,107,0,.25);border-radius:6px;padding:12px 16px;font-size:13px;color:var(--muted);letter-spacing:.5px">
+      🔑 Password: <strong style="color:var(--orange);font-family:Orbitron,sans-serif;letter-spacing:2px;font-size:13px">ff@admin2026</strong>
+    </div>
+    <div class="login-spinner" id="loginSpinner"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp">
+  <header>
+    <div class="h-logo">🔥 FF CLASH — ADMIN</div>
+    <div class="h-right">
+      <div class="h-event">📅 22 MAR 2026</div>
+      <div class="h-status"><div class="h-dot"></div>LIVE</div>
+      <button class="logout-btn" onclick="doLogout()">LOGOUT</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat-card">
+        <span class="stat-icon">👥</span>
+        <div class="stat-label">TOTAL TEAMS</div>
+        <div class="stat-value" id="sTotal">—</div>
+        <div class="slot-bar"><div class="slot-bar-fill" id="slotBarFill" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">✅</span>
+        <div class="stat-label">VERIFIED</div>
+        <div class="stat-value green" id="sVerified">—</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">⏳</span>
+        <div class="stat-label">PENDING</div>
+        <div class="stat-value yellow" id="sPending">—</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">❌</span>
+        <div class="stat-label">REJECTED</div>
+        <div class="stat-value red" id="sRejected">—</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-icon">🎯</span>
+        <div class="stat-label">SLOTS REMAINING</div>
+        <div class="stat-value" id="sSlots">—</div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <div class="filter-btns">
+        <button class="filter-btn active" onclick="setFilter('all')"      id="f-all">ALL</button>
+        <button class="filter-btn"        onclick="setFilter('pending')"  id="f-pending">⏳ PENDING</button>
+        <button class="filter-btn"        onclick="setFilter('verified')" id="f-verified">✅ VERIFIED</button>
+        <button class="filter-btn"        onclick="setFilter('rejected')" id="f-rejected">❌ REJECTED</button>
+      </div>
+      <div class="right-controls">
+        <input type="text" class="search-input" id="searchInput"
+          placeholder="Search team / leader / TXN / phone..." oninput="renderTable()">
+        <button class="export-btn" onclick="exportCSV()">⬇ EXPORT CSV</button>
+        <button class="refresh-btn" onclick="refreshData()">
+          <span id="refreshIcon">↻</span> REFRESH
+        </button>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrap">
+      <div class="table-header">
+        <div class="table-title">📋 REGISTERED TEAMS</div>
+        <div class="table-count" id="tableCount">— teams</div>
+      </div>
+      <div class="tbl-container">
+        <table>
+          <thead>
+            <tr>
+              <th class="no-sort">#</th>
+              <th>TEAM NAME</th>
+              <th>LEADER</th>
+              <th>WHATSAPP</th>
+              <th>TRANSACTION ID</th>
+              <th class="no-sort">SCREENSHOT</th>
+              <th>STATUS</th>
+              <th>REGISTERED</th>
+              <th class="no-sort">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr class="loading-row"><td colspan="9">
+              <span class="loading-ring"></span> LOADING DATA...
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title" id="modalTitle"></div>
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function(){
+'use strict';
+
+// ── CONFIG ────────────────────────────────────────────
+var SUPABASE_URL = 'https://ttrjmhlurelieglwgllb.supabase.co';
+var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR0cmptaGx1cmVsaWVnbHdnbGxiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0NzI5NDgsImV4cCI6MjA4OTA0ODk0OH0.eg5K-kMKNvUwSWm02kyDG4KWJEKacjyL7IKdv-v4gf4';
+// ⚠️ CHANGE THIS PASSWORD before deploying!
+var ADMIN_PASS   = 'ff@admin2026';
+var MAX_TEAMS    = 50;
+
+// ── GLOBALS ───────────────────────────────────────────
+var sb            = null;
+var allTeams      = [];
+var filter        = 'all';
+var currentModal  = null;
+var refreshTimer  = null;
+
+// ── SUPABASE INIT ─────────────────────────────────────
+function initSB() {
+  if (sb) return true;
+  try {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    return true;
+  } catch(e) { return false; }
+}
+
+// ── AUTH ─────────────────────────────────────────────
+window.doLogin = async function() {
+  var pass  = (document.getElementById('adminPass').value || '').trim();
+  var errEl = document.getElementById('loginErr');
+  var btn   = document.getElementById('loginBtn');
+  var spin  = document.getElementById('loginSpinner');
+  errEl.style.display = 'none';
+
+  if (!pass) { errEl.textContent='⚠️ Please enter the password.'; errEl.style.display='block'; return; }
+
+  if (pass !== ADMIN_PASS) {
+    errEl.textContent = '⛔ Incorrect password. Access denied.';
+    errEl.style.display = 'block';
+    document.getElementById('adminPass').value = '';
+    document.getElementById('adminPass').focus();
+    return;
+  }
+
+  // Show loading
+  btn.disabled = true;
+  btn.textContent = 'CONNECTING...';
+  spin.style.display = 'block';
+
+  if (!initSB()) {
+    errEl.textContent = '❌ Could not connect to database. Check internet connection.';
+    errEl.style.display = 'block';
+    btn.disabled = false; btn.innerHTML = '⚡ LOGIN'; spin.style.display = 'none';
+    return;
+  }
+
+  // Test DB connection
+  try {
+    var test = await sb.from('teams').select('id',{count:'exact',head:true});
+    if (test.error) throw test.error;
+  } catch(e) {
+    errEl.textContent = '❌ Database error: ' + (e.message || 'Check Supabase config.');
+    errEl.style.display = 'block';
+    btn.disabled = false; btn.innerHTML = '⚡ LOGIN'; spin.style.display = 'none';
+    return;
+  }
+
+  // ✅ Login success
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  spin.style.display = 'none';
+  loadData();
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(loadData, 60000);
+};
+
+window.doLogout = function() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('adminPass').value = '';
+  document.getElementById('loginErr').style.display = 'none';
+  document.getElementById('loginBtn').disabled = false;
+  document.getElementById('loginBtn').innerHTML = '⚡ LOGIN';
+  allTeams = [];
+};
+
+// ── DATA ─────────────────────────────────────────────
+async function loadData() {
+  if (!sb) return;
+  try {
+    var res = await sb.from('teams').select('*').order('created_at',{ascending:false});
+    if (res.error) throw res.error;
+    allTeams = res.data || [];
+    updateStats();
+    renderTable();
+    if (currentModal) openModal(currentModal);
+  } catch(e) {
+    showToast('❌ Load failed: ' + (e.message||'Error'), 'error');
+  }
+}
+
+window.refreshData = async function() {
+  var icon = document.getElementById('refreshIcon');
+  icon.style.transform = 'rotate(360deg)';
+  await loadData();
+  setTimeout(function(){ icon.style.transform='rotate(0deg)'; }, 600);
+};
+
+function updateStats() {
+  var total    = allTeams.length;
+  var verified = allTeams.filter(function(t){return t.payment_status==='verified';}).length;
+  var pending  = allTeams.filter(function(t){return t.payment_status==='pending';}).length;
+  var rejected = allTeams.filter(function(t){return t.payment_status==='rejected';}).length;
+  document.getElementById('sTotal').textContent    = total;
+  document.getElementById('sVerified').textContent = verified;
+  document.getElementById('sPending').textContent  = pending;
+  document.getElementById('sRejected').textContent = rejected;
+  document.getElementById('sSlots').textContent    = Math.max(0, MAX_TEAMS - verified) + ' / ' + MAX_TEAMS;
+  document.getElementById('slotBarFill').style.width = Math.min((total/MAX_TEAMS)*100,100) + '%';
+}
+
+// ── FILTER ────────────────────────────────────────────
+window.setFilter = function(f) {
+  filter = f;
+  ['all','pending','verified','rejected'].forEach(function(x){
+    document.getElementById('f-'+x).classList.toggle('active', x===f);
+  });
+  renderTable();
+};
+
+// ── RENDER TABLE ─────────────────────────────────────
+function renderTable() {
+  var q = (document.getElementById('searchInput').value||'').toLowerCase();
+  var rows = allTeams.filter(function(t){
+    if (filter !== 'all' && t.payment_status !== filter) return false;
+    if (!q) return true;
+    return (t.team_name||'').toLowerCase().includes(q) ||
+           (t.team_leader||'').toLowerCase().includes(q) ||
+           (t.transaction_id||'').toLowerCase().includes(q) ||
+           (t.whatsapp_number||'').includes(q) ||
+           (t.player1_uid||'').includes(q);
+  });
+
+  document.getElementById('tableCount').textContent = rows.length + ' team' + (rows.length!==1?'s':'');
+  var tbody = document.getElementById('tableBody');
+
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="no-data">NO TEAMS FOUND</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(function(t, i){
+    var canVerify = t.payment_status !== 'verified';
+    var canReject = t.payment_status !== 'rejected';
+    return '<tr>' +
+      '<td style="color:var(--muted);font-family:Orbitron,sans-serif;font-size:11px">'+(i+1)+'</td>' +
+      '<td><strong style="color:var(--orange)">'+esc(t.team_name)+'</strong></td>' +
+      '<td>'+esc(t.team_leader)+'</td>' +
+      '<td><a href="https://wa.me/91'+t.whatsapp_number+'" target="_blank" rel="noopener" style="color:var(--green);text-decoration:none">📱 '+esc(t.whatsapp_number)+'</a></td>' +
+      '<td style="font-family:monospace;font-size:13px;color:var(--yellow)">'+esc(t.transaction_id)+'</td>' +
+      '<td>'+(t.payment_screenshot ? '<a href="'+t.payment_screenshot+'" target="_blank" rel="noopener" class="screenshot-link">📸 View</a>' : '<span style="color:var(--muted)">—</span>')+'</td>' +
+      '<td><span class="badge '+t.payment_status+'">'+(t.payment_status||'').toUpperCase()+'</span></td>' +
+      '<td style="color:var(--muted);font-size:12px;white-space:nowrap">'+fmtDate(t.created_at)+'</td>' +
+      '<td style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
+        '<button class="action-btn ab-view" onclick="openModal(\''+t.id+'\')">👁 VIEW</button>' +
+        (canVerify ? '<button class="action-btn ab-verify" onclick="updateStatus(\''+t.id+'\',\'verified\',event)">✔</button>' : '') +
+        (canReject ? '<button class="action-btn ab-reject" onclick="updateStatus(\''+t.id+'\',\'rejected\',event)">✘</button>' : '') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+// ── UPDATE STATUS ─────────────────────────────────────
+window.updateStatus = async function(id, status, e) {
+  if (e) e.stopPropagation();
+  if (!sb) return;
+  // Disable clicked button to prevent double-click
+  if (e && e.target) { e.target.disabled = true; }
+  try {
+    var res = await sb.from('teams').update({payment_status:status}).eq('id',id);
+    if (res.error) throw res.error;
+    await loadData();
+    showToast(
+      status==='verified' ? '✅ Payment verified successfully!' : '❌ Registration rejected.',
+      status==='verified' ? 'success' : 'error'
+    );
+  } catch(err) {
+    showToast('❌ Update failed: '+(err.message||'Error'), 'error');
+    if (e && e.target) { e.target.disabled = false; }
+  }
+};
+
+// ── MODAL ─────────────────────────────────────────────
+window.openModal = function(id) {
+  currentModal = id;
+  var t = allTeams.find(function(x){return x.id===id;});
+  if (!t) return;
+
+  document.getElementById('modalTitle').textContent = '🛡️ ' + t.team_name;
+  document.getElementById('modalBody').innerHTML =
+    '<div class="modal-grid">' +
+      mf('TEAM NAME',   esc(t.team_name)) +
+      mf('TEAM LEADER', esc(t.team_leader)) +
+      mf('WHATSAPP',    '<a href="https://wa.me/91'+t.whatsapp_number+'" target="_blank" rel="noopener" style="color:var(--green);text-decoration:none">📱 '+esc(t.whatsapp_number)+'</a>') +
+      mf('REGISTERED',  fmtDate(t.created_at)) +
+      mf('PLAYER 1 UID', esc(t.player1_uid)) +
+      mf('PLAYER 2 UID', esc(t.player2_uid)) +
+      mf('PLAYER 3 UID', esc(t.player3_uid)) +
+      mf('PLAYER 4 UID', esc(t.player4_uid)) +
+      '<div class="mf full">'+mfInner('SUBSTITUTE UID', esc(t.substitute_uid||'—'))+'</div>' +
+      '<div class="mf full">'+mfInner('TRANSACTION ID', '<span style="font-family:monospace;color:var(--yellow)">'+esc(t.transaction_id)+'</span>')+'</div>' +
+      '<div class="mf full">'+mfInner('PAYMENT STATUS', '<span class="badge '+t.payment_status+'">'+(t.payment_status||'').toUpperCase()+'</span>')+'</div>' +
+    '</div>' +
+    (t.payment_screenshot ?
+      '<div class="modal-img-wrap">' +
+        '<label>PAYMENT SCREENSHOT</label>' +
+        '<a href="'+t.payment_screenshot+'" target="_blank" rel="noopener">' +
+          '<img src="'+t.payment_screenshot+'" class="modal-img" alt="Payment screenshot" ' +
+            'onerror="this.parentElement.innerHTML=\'<span style=color:var(--muted);font-size:13px>Image could not be loaded</span>\'">' +
+        '</a>' +
+      '</div>' : '');
+
+  var actions = document.getElementById('modalActions');
+  actions.innerHTML = '';
+
+  // WhatsApp button
+  var wb = document.createElement('button');
+  wb.className = 'ma-btn ma-wa'; wb.textContent = '💬 MESSAGE';
+  wb.onclick = function(){ window.open('https://wa.me/91'+t.whatsapp_number+'?text='+encodeURIComponent('Hi '+t.team_leader+', your Free Fire Tournament registration is received. Payment verification pending.'), '_blank'); };
+  actions.appendChild(wb);
+
+  if (t.payment_status !== 'verified') {
+    var vb = document.createElement('button');
+    vb.className = 'ma-btn ma-verify'; vb.textContent = '✔ VERIFY PAYMENT';
+    vb.onclick = function(){ updateStatus(id, 'verified', null); };
+    actions.appendChild(vb);
+  }
+  if (t.payment_status !== 'rejected') {
+    var rb = document.createElement('button');
+    rb.className = 'ma-btn ma-reject'; rb.textContent = '✘ REJECT';
+    rb.onclick = function(){ updateStatus(id, 'rejected', null); };
+    actions.appendChild(rb);
+  }
+
+  document.getElementById('modalOverlay').classList.add('open');
+};
+
+window.closeModal = function() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  currentModal = null;
+};
+
+// ── EXPORT CSV ────────────────────────────────────────
+window.exportCSV = function() {
+  if (!allTeams.length) { showToast('⚠️ No data to export.', 'info'); return; }
+  var header = ['#','Team Name','Leader','WhatsApp','P1 UID','P2 UID','P3 UID','P4 UID','Sub UID','TXN ID','Status','Registered'];
+  var rows = allTeams.map(function(t,i){
+    return [i+1, t.team_name, t.team_leader, t.whatsapp_number,
+            t.player1_uid, t.player2_uid, t.player3_uid, t.player4_uid,
+            t.substitute_uid||'', t.transaction_id, t.payment_status, fmtDate(t.created_at)
+           ].map(function(v){ return '"'+String(v||'').replace(/"/g,'""')+'"'; }).join(',');
+  });
+  var csv = [header.join(',')].concat(rows).join('\n');
+  var blob = new Blob([csv], {type:'text/csv'});
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  a.href   = url; a.download = 'ff_tournament_teams_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('✅ CSV exported!', 'success');
+};
+
+// ── UTILS ─────────────────────────────────────────────
+function esc(s){ var d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+function mf(label, val){ return '<div class="mf">'+mfInner(label,val)+'</div>'; }
+function mfInner(label,val){ return '<label>'+label+'</label><span>'+val+'</span>'; }
+function fmtDate(iso){
+  if (!iso) return '—';
+  var d = new Date(iso);
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) + ' ' +
+         d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+function showToast(msg, type){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + (type||'success');
+  setTimeout(function(){ t.classList.add('show'); }, 10);
+  setTimeout(function(){ t.classList.remove('show'); }, 3500);
+}
+
+})();
+</script>
+</body>
+</html>
